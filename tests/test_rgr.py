@@ -1,6 +1,5 @@
 
 import os
-import platform
 import unittest
 import site  # so that SeqMetrics directory is in path
 
@@ -558,15 +557,8 @@ class test_errors(unittest.TestCase):
 
         new_kge_np = kge_np(t_neg, p_neg)
 
-        if np.__version__ < "2.0.0" or platform.system() == "Darwin":
-            target = -1.25351754
-        
-        # for numpy >= 2 np.argsort is platform dependent
-        # so the target value is different for different platforms
-        # todo not a good test, we can have t_neg and p_neg without same values
-        # check if it is not macos
-        else:
-            target = -1.25317275
+        # Reference: average tied ranks, then the KGE_np formula.
+        target = -1.2536962418991107
 
         self.assertAlmostEqual(new_kge_np, target, msg=f"true: {t_neg.sum()} pred: {p_neg.sum()} {os.name} {np.__version__}")
 
@@ -617,6 +609,44 @@ class test_errors(unittest.TestCase):
 
         # new_corr_coeff = spearmann_corr(t_neg, p_neg)
         # self.assertAlmostEqual(new_corr_coeff, spearmanr(t_neg, p_neg).statistic)
+        return
+
+    def test_spearmann_corr_ties(self):
+        cases = [
+            (np.array([0, 0, 0, 0, 1, 2]), np.array([0, 0, 0, 1, 0, 2])),
+            (np.arange(5), np.array([1, 1, 1, 4, 4])),
+            (t_neg, p_neg),
+        ]
+        for true, predicted in cases:
+            expected = spearmanr(true, predicted)[0]
+            for order in (np.arange(len(true)), np.arange(len(true))[::-1]):
+                t, p = true[order], predicted[order]
+                self.assertAlmostEqual(spearmann_corr(t, p), expected)
+                self.assertAlmostEqual(RegressionMetrics(t, p).spearmann_corr(), expected)
+        return
+
+    def test_spearmann_corr_constant(self):
+        for true, predicted in [
+            (np.ones(6), np.arange(6)),
+            (np.arange(6), np.ones(6)),
+            (np.ones(6), np.ones(6)),
+            (np.ones(1), np.ones(1)),
+        ]:
+            with np.errstate(invalid='ignore'):
+                self.assertTrue(np.isnan(spearmann_corr(true, predicted)))
+                self.assertTrue(np.isnan(RegressionMetrics(true, predicted).spearmann_corr()))
+        return
+
+    def test_kge_np_ties(self):
+        true = np.array([0, 0, 0, 0, 1, 2.])
+        predicted = np.array([0, 0, 0, 1, 0, 2.])
+        for order in (np.arange(6), np.arange(6)[::-1]):
+            t, p = true[order], predicted[order]
+            np.testing.assert_allclose(kge_np(t, p, return_all=True), [0.5, 0.5, 1.0, 1.0])
+            self.assertAlmostEqual(RegressionMetrics(t, p).kge_np(), 0.5)
+            self.assertAlmostEqual(kge_np(t, 1.2 * t), 0.8)
+            self.assertAlmostEqual(kgenp_bound(t, p), 1.0 / 3.0)
+            self.assertAlmostEqual(RegressionMetrics(t, p).kgenp_bound(), 1.0 / 3.0)
         return
 
     def test_rmse(self):
@@ -1136,15 +1166,8 @@ class test_errors(unittest.TestCase):
         assert np.allclose(new_kgenp_bound, 0.02092497)
 
         new_kgenp_bound = kgenp_bound(t_neg, p_neg)
-        if np.__version__ < "2.0.0" or platform.system() == "Darwin":
-            target = -0.38528071
-        
-        # for numpy >= 2 np.argsort is platform dependent
-        # so the target value is different for different platforms
-        # todo not a good test, we can have t_neg and p_neg without same values
-        # check if it is not macos
-        else:
-            target = -0.3852155564
+        # The corrected KGE_np reference divided by (2 - KGE_np).
+        target = -0.3853144696652309
 
         self.assertAlmostEqual(new_kgenp_bound, target, 
                                msg=f"true: {t_neg.sum()} {t_neg.mean()} pred: {p_neg.sum()} {p_neg.mean()} {os.name} {np.__version__}")
