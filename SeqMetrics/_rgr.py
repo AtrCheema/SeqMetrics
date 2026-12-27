@@ -3383,6 +3383,8 @@ def spearmann_corr(
     """
     `Separmann correlation coefficient <https://hess.copernicus.org/articles/24/2505/2020/hess-24-2505-2020.pdf>`_.
 
+    Equal values are assigned the average of their ranks.
+
     .. math::
         r = \\frac{\\sum_{i=1}^{n} \\left( R_{t,i} - \\overline{R_t} \\right) \\left( R_{p,i} - \\overline{R_p} \\right)}{\\sqrt{ \\sum_{i=1}^{n} \\left( R_{t,i} - \\overline{R_t} \\right)^2 \\sum_{i=1}^{n} \\left( R_{p,i} - \\overline{R_p} \\right)^2 }}
 
@@ -3409,8 +3411,13 @@ def spearmann_corr(
 
     true, predicted = maybe_treat_arrays(treat_arrays, true, predicted, 'regression', **treat_arrays_kws)
 
-    sim_rank = np.argsort(np.argsort(predicted, axis=0), axis=0)
-    obs_rank = np.argsort(np.argsort(true, axis=0), axis=0)
+    def average_ranks(values):
+        _, inverse, counts = np.unique(values, return_inverse=True, return_counts=True)
+        ranks = np.cumsum(counts) - (counts - 1) / 2.0
+        return ranks[inverse]
+
+    sim_rank = average_ranks(predicted)
+    obs_rank = average_ranks(true)
 
     r_num = np.sum((obs_rank - np.mean(obs_rank, axis=0, dtype=np.float64))
                     * (sim_rank - np.mean(sim_rank, axis=0, dtype=np.float64)),
