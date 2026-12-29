@@ -2755,6 +2755,48 @@ class RegressionMetrics(Metrics):
             """
         return mape_for_peaks(true=self.true, predicted=self.predicted, treat_arrays=False, weights= None)
 
+    def rpiq(self) -> float:
+        """Ratio of Performance to InterQuartile distance (RPIQ).
+
+        It is the interquartile range of the observed values divided by the root
+        mean squared error of the predictions. The greater the RPIQ, the better
+        the predictive capacity of the model.
+
+        .. math::
+            \\text{RPIQ} = \\frac{Q_{75}(\\text{true}) - Q_{25}(\\text{true})}{\\text{RMSE}}
+
+        Examples
+        ---------
+        >>> import numpy as np
+        >>> from SeqMetrics import RegressionMetrics
+        >>> t = np.random.random(10)
+        >>> p = np.random.random(10)
+        >>> metrics = RegressionMetrics(t, p)
+        >>> metrics.rpiq()
+        """
+        return rpiq(true=self.true, predicted=self.predicted, treat_arrays=False)
+
+    def unbiased_rmse(self) -> float:
+        """Unbiased Root Mean Squared Error (ubRMSE).
+
+        It is the root mean squared error after removing the mean bias, i.e. the
+        standard deviation of the residuals. It measures the random error of the
+        predictions independently of systematic over- or under-estimation.
+
+        .. math::
+            \\text{ubRMSE} = \\sqrt{\\text{RMSE}^2 - \\text{BIAS}^2}
+
+        Examples
+        ---------
+        >>> import numpy as np
+        >>> from SeqMetrics import RegressionMetrics
+        >>> t = np.random.random(10)
+        >>> p = np.random.random(10)
+        >>> metrics = RegressionMetrics(t, p)
+        >>> metrics.unbiased_rmse()
+        """
+        return unbiased_rmse(true=self.true, predicted=self.predicted, treat_arrays=False)
+
 #*************************************
 #        FUNCTIONAL API              #
 #*************************************
@@ -6433,6 +6475,53 @@ def nrmse_ipercentile(
     return float(rmse(true, predicted, treat_arrays=False) / iqr)
 
 
+def rpiq(
+        true,
+        predicted,
+        treat_arrays: bool = True,
+        **treat_arrays_kws
+        ) -> float:
+    """
+    Ratio of Performance to InterQuartile distance (RPIQ).
+
+    It is the interquartile range of the observed values divided by the root mean
+    squared error of the predictions. Unlike the residual prediction deviation
+    (RPD), it does not assume a normal distribution of the observed values. The
+    greater the RPIQ, the better the predictive capacity of the model.
+
+    .. math::
+        \\text{RPIQ} = \\frac{Q_{75}(\\text{true}) - Q_{25}(\\text{true})}{\\text{RMSE}}
+
+    References
+    ----------
+    `Bellon-Maurel et al., 2010 <https://doi.org/10.1016/j.trac.2010.05.006>`_
+    and `chillR RPIQ <https://search.r-project.org/CRAN/refmans/chillR/html/RPIQ.html>`_
+
+    Parameters
+    ----------
+    true :
+         true/observed/actual/target values. It must be a numpy array,
+         or pandas series/DataFrame or a list.
+    predicted :
+         simulated values
+    treat_arrays :
+        process the true and predicted arrays using maybe_treat_arrays function
+    treat_arrays_kws:
+        Additional keyword arguments to be passed to :py:func:`SeqMetrics.utils.treat_arrays` function.
+
+    Examples
+    ---------
+    >>> import numpy as np
+    >>> from SeqMetrics import rpiq
+    >>> t = np.random.random(10)
+    >>> p = np.random.random(10)
+    >>> rpiq(t, p)
+    """
+    true, predicted = maybe_treat_arrays(treat_arrays, true, predicted, 'regression', **treat_arrays_kws)
+    iqr = np.percentile(true, 75) - np.percentile(true, 25)
+    return float(iqr / rmse(true, predicted, treat_arrays=False))
+
+
 def nrmse_mean(true, predicted, treat_arrays: bool = True,
                **treat_arrays_kws) -> float:
     """Mean Normalized RMSE
@@ -8677,28 +8766,47 @@ def unbiased_rmse(
         **treat_arrays_kws        
 ):
     """
-    unbiased RMSE
+    Unbiased Root Mean Squared Error (ubRMSE).
+
+    It is the root mean squared error after removing the mean bias, i.e. the
+    standard deviation of the residuals. It measures the random error of the
+    predictions independently of systematic over- or under-estimation.
+
+    .. math::
+        \\text{ubRMSE} = \\sqrt{\\text{RMSE}^2 - \\text{BIAS}^2}
+        = \\sqrt{\\frac{1}{n} \\sum_{i=1}^{n} \\left( (\\text{predicted}_i - \\overline{\\text{predicted}})
+        - (\\text{true}_i - \\overline{\\text{true}}) \\right)^2}
+
+    where :math:`\\text{BIAS}` is :py:func:`bias`.
+
+    References
+    ----------
+    `Entekhabi et al., 2010 <https://doi.org/10.1109/JPROC.2010.2043918>`_
 
     Parameters
     ----------
     true :
-        a pandas Series of true/observed/actual/target values with DateTimeIndex.
+         true/observed/actual/target values. It must be a numpy array,
+         or pandas series/DataFrame or a list.
     predicted :
-        a pandas Series of simulated/modeled/predicted/estimated with DateTimeIndex. 
-        It must also have same length as true.
+         simulated values
     treat_arrays :
-        process the true and predicted arrays using :py:func:`SeqMetrics.utils.treat_arrays` 
-        function
+        process the true and predicted arrays using maybe_treat_arrays function
     treat_arrays_kws:
-        Additional keyword arguments to be passed to :py:func:`SeqMetrics.utils.treat_arrays` 
-        function.
-    
-    Returns
-    -------
-    float
+        Additional keyword arguments to be passed to :py:func:`SeqMetrics.utils.treat_arrays` function.
 
+    Examples
+    ---------
+    >>> import numpy as np
+    >>> from SeqMetrics import unbiased_rmse
+    >>> t = np.random.random(10)
+    >>> p = np.random.random(10)
+    >>> unbiased_rmse(t, p)
     """
-    raise NotImplementedError
+    true, predicted = maybe_treat_arrays(treat_arrays, true, predicted, 'regression', **treat_arrays_kws)
+    rmse_ = rmse(true, predicted, treat_arrays=False)
+    bias_ = bias(true, predicted, treat_arrays=False)
+    return float(np.sqrt(max(rmse_ ** 2 - bias_ ** 2, 0.0)))
 
 
 def kge_lf(
