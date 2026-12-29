@@ -98,6 +98,9 @@ from SeqMetrics import mrae
 from SeqMetrics import norm_euclid_distance
 from SeqMetrics import nrmse_range
 from SeqMetrics import nrmse_ipercentile
+from SeqMetrics import rpiq
+from SeqMetrics import unbiased_rmse
+from SeqMetrics import centered_rms_dev
 from SeqMetrics import nrmse_mean
 from SeqMetrics import norm_ae
 from SeqMetrics import norm_ape
@@ -1469,6 +1472,39 @@ class test_errors(unittest.TestCase):
         new_nrmse_ipercentile = nrmse_ipercentile(t_neg, p_neg)
         assert np.allclose(new_nrmse_ipercentile, 0.7675388231465771)
 
+        return
+
+    def test_rpiq(self):
+        iqr = np.percentile(t11, 75) - np.percentile(t11, 25)
+        ref = iqr / np.sqrt(np.mean((t11 - p11) ** 2))
+        self.assertAlmostEqual(rpiq(t11, p11), ref)
+        self.assertAlmostEqual(metrics.rpiq(), ref)
+        # RPIQ is the reciprocal of nrmse_ipercentile for the default quartiles
+        self.assertAlmostEqual(rpiq(t11, p11), 1 / nrmse_ipercentile(t11, p11))
+
+        for t, p in ((t_large, p_large), (t_nan, p_nan), (t_neg, p_neg)):
+            t_, p_ = maybe_treat_arrays(True, t, p, 'regression', remove_nan=True)
+            ref = (np.percentile(t_, 75) - np.percentile(t_, 25)) / np.sqrt(np.mean((t_ - p_) ** 2))
+            self.assertAlmostEqual(rpiq(t, p), ref)
+
+        # a worse prediction gives a smaller RPIQ
+        self.assertGreater(rpiq(t11, p11), rpiq(t11, p11 + 1.0))
+        return
+
+    def test_unbiased_rmse(self):
+        ref = np.sqrt(np.mean((t11 - p11) ** 2) - np.mean(t11 - p11) ** 2)
+        self.assertAlmostEqual(unbiased_rmse(t11, p11), ref)
+        self.assertAlmostEqual(metrics.unbiased_rmse(), ref)
+        # unbiased RMSE is the centered RMS deviation
+        self.assertAlmostEqual(unbiased_rmse(t11, p11), centered_rms_dev(t11, p11))
+        # a constant offset is a pure bias and does not affect unbiased RMSE
+        self.assertAlmostEqual(unbiased_rmse(t11, t11 + 5.0), 0.0, places=7)
+
+        for t, p in ((t_large, p_large), (t_nan, p_nan), (t_neg, p_neg)):
+            t_, p_ = maybe_treat_arrays(True, t, p, 'regression', remove_nan=True)
+            err = t_ - p_
+            ref = np.sqrt(np.maximum(np.mean(err ** 2) - np.mean(err) ** 2, 0.0))
+            self.assertAlmostEqual(unbiased_rmse(t, p), ref)
         return
 
     def test_nrmse_mean(self):

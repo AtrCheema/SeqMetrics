@@ -96,6 +96,7 @@ from ._rgr import rel_agreement_index
 from ._rgr import relative_rmse
 from ._rgr import rmspe
 from ._rgr import rsr
+from ._rgr import rpiq
 from ._rgr import rmsse
 from ._rgr import sa
 from ._rgr import sc
@@ -105,6 +106,7 @@ from ._rgr import sid
 from ._rgr import skill_score_murphy
 from ._rgr import std_ratio
 from ._rgr import umbrae
+from ._rgr import unbiased_rmse
 from ._rgr import ve
 from ._rgr import volume_error
 from ._rgr import wape

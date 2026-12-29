@@ -178,6 +178,7 @@ plot_metrics(er.calculate_all(),  color="Blues")
 | Pearson correlation coefficient | `person_r` |
 | Percent Bias | `pbias` |
 | Range Normalized root mean square | `nrmse_range` |
+| Ratio of Performance to InterQuartile Distance | `rpiq` |
 | Refined Agreement of Index | `ref_agreement_index` |
 | Relative Agreement of Index | `rel_agreement_index` |
 | Relative Absolute Error | `rae` |
@@ -202,6 +203,7 @@ plot_metrics(er.calculate_all(),  color="Blues")
 | sum of squared errors | `sse` | 
 | Volume Errors | `volume_error` |
 | Volumetric Efficiency | `ve` |
+| Unbiased Root Mean Square Error | `unbiased_rmse` |
 | Unscaled Mean Bounded Relative Absolute Error | `umbrae` |
 | Watterson's M | `watt_m` |
 | Weighted Mean Absolute Percent Errors | `wmape` |

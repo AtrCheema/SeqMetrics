@@ -110,6 +110,7 @@ metrics.
 .. autofunction:: SeqMetrics.rse
 .. autofunction:: SeqMetrics.rrse
 .. autofunction:: SeqMetrics.rmspe
+.. autofunction:: SeqMetrics.rpiq
 .. autofunction:: SeqMetrics.rsr
 .. autofunction:: SeqMetrics.rmsse
 .. autofunction:: SeqMetrics.sga
@@ -124,6 +125,7 @@ metrics.
 .. autofunction:: SeqMetrics.std_ratio
 .. autofunction:: SeqMetrics.spearmann_corr
 .. autofunction:: SeqMetrics.tweedie_deviance_score
+.. autofunction:: SeqMetrics.unbiased_rmse
 .. autofunction:: SeqMetrics.umbrae
 .. autofunction:: SeqMetrics.variability_ratio
 .. autofunction:: SeqMetrics.ve
